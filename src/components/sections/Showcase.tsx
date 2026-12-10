@@ -95,14 +95,24 @@ export default function Showcase() {
               className="max-w-2xl mx-auto bg-ink-soft border border-cream/15 rounded-2xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.55)] will-change-transform"
               style={{ transformOrigin: "50% 100%" }}
             >
-              <div className="grid md:grid-cols-[1fr_1.1fr]">
-                <div className="relative">
+              <div>
+                {/* 16:9 frame: the screenshot is shown whole (contain), and a
+                    blurred copy of it fills the bars so the frame never looks empty */}
+                <div className="relative aspect-video overflow-hidden bg-ink">
+                  <Image
+                    src={p.image}
+                    alt=""
+                    aria-hidden
+                    fill
+                    sizes="(max-width: 768px) 100vw, 672px"
+                    className="object-cover scale-110 blur-2xl opacity-50"
+                  />
                   <Image
                     src={p.image}
                     alt={p.title}
-                    width={640}
-                    height={360}
-                    className="w-full h-40 md:h-full object-cover"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 672px"
+                    className="object-contain"
                   />
                   <span className="absolute top-3 left-3 display text-xs text-ink bg-amber rounded-full px-2.5 py-0.5">
                     {String(i + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}

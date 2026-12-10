@@ -46,14 +46,6 @@ export const projects: Project[] = [
     image: '/projects/weather.png',
   },
   {
-    title: 'Portfolio Website',
-    description:
-      'Personal developer portfolio built using React and Tailwind CSS showcasing projects, skills, and GitHub profile.',
-    stack: ['React.js', 'Tailwind CSS', 'JavaScript'],
-    repoLink: 'https://github.com/srushtigajera11/Portfolio',
-    image: '/projects/code.jpg',
-  },
-  {
     title: 'Airline Reservation System',
     description:
       'A Java desktop application for managing flight bookings, customer profiles, and ticketing using Swing UI and MySQL.',

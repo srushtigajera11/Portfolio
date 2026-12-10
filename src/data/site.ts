@@ -15,16 +15,17 @@ export const site = {
   ],
   email: 'srushtigajera113@gmail.com',
   resumeUrl: '/resume.pdf',
-  status: 'MERN Stack Dev — open to opportunities',
+  status: 'Full-stack developer · React, Node, Next.js, Postgres · open to work',
   seeking:
     'Open to interesting opportunities, collaborations, and anyone who wants to know what the mystery side project is. (Join the club.)',
 }
 
+// Printed as the lines of the receipt in the Story section.
 export const stats = [
-  { value: 1, decimals: 0, suffix: '', label: 'mystery project in progress' },
-  { value: 2, decimals: 0, suffix: '', label: 'internships survived' },
-  { value: 6, decimals: 0, suffix: '+', label: 'projects that escaped localhost' },
-  { value: 80, decimals: 0, suffix: '+', label: 'LeetCode problems — voluntarily' },
+  { value: 2, suffix: '', label: 'Internships survived' },
+  { value: 6, suffix: '', label: 'Projects off localhost' },
+  { value: 80, suffix: '+', label: 'LeetCode problems, voluntarily' },
+  { value: 1, suffix: '', label: 'Mystery project (in progress)' },
 ]
 
 export const socials: SocialLink[] = [

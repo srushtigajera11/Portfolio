@@ -1,175 +1,229 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Matter from "matter-js";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { skillGroups, type Skill } from "@/data/skills";
+import { projects } from "@/data/projects";
 import Reveal from "@/components/ui/Reveal";
 
 /**
- * Gravity playground: every skill is a physics body that drops into a pit
- * when the section scrolls into view. Grab them, throw them, stack them —
- * matter-js does the rest.
+ * Skills as a mechanical keyboard. Every keycap is a skill: click it, or
+ * type its letter on your real keyboard, and the panel below lists the
+ * projects that used it. When the section first comes into view the board
+ * "types" a short demo on its own.
  */
 
-const COLORS = [
-  // amber candy
-  "text-ink bg-gradient-to-b from-[#f6dc96] via-[#eac86e] to-[#c9963a] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),inset_0_-2px_6px_rgba(120,70,10,0.35),0_10px_24px_rgba(234,200,110,0.25)]",
-  // glossy charcoal
-  "text-cream bg-gradient-to-b from-[#2e2e34] via-[#1c1c20] to-[#101012] ring-1 ring-cream/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_24px_rgba(0,0,0,0.5)]",
-  // denim candy
-  "text-ink bg-gradient-to-b from-[#b7cfe8] via-[#7c9cbf] to-[#54749a] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-2px_6px_rgba(20,40,70,0.4),0_10px_24px_rgba(124,156,191,0.25)]",
-];
+type Key = Skill & { id: string; shortcut: string; usedBy: string[] };
 
-interface Pill extends Skill {
-  color: string;
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const shortTitle = (title: string) => title.split(" – ")[0];
+
+function projectsFor(skill: Skill): string[] {
+  const names = (skill.matches ?? [skill.label]).map(norm);
+  const all = skill.matches?.includes("*")
+    ? projects
+    : projects.filter((p) => p.stack.some((t) => names.includes(norm(t))));
+  const extra = projects.filter((p) => skill.usedIn?.some((u) => p.title.startsWith(u)));
+  return [...new Set([...all, ...extra].map((p) => shortTitle(p.title)))];
 }
 
-const PILLS: Pill[] = skillGroups.flatMap((g, gi) =>
-  g.items.map((s) => ({ ...s, color: COLORS[gi % COLORS.length] })),
-);
+// Letters for frontend/backend keys (first free letter of the label, else
+// any free letter); digits for the tools row, like a number row.
+const ROWS: { title: string; keys: Key[] }[] = (() => {
+  const used = new Set<string>();
+  const pickLetter = (label: string) => {
+    const fromLabel = [...label.toUpperCase()].find((c) => /[A-Z]/.test(c) && !used.has(c));
+    const letter = fromLabel ?? [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find((c) => !used.has(c)) ?? "";
+    used.add(letter);
+    return letter;
+  };
+  return skillGroups.map((group) => ({
+    title: group.title,
+    keys: group.items.map((skill, i) => ({
+      ...skill,
+      id: `${group.title}-${skill.label}`,
+      shortcut: group.title === "Tools" ? String(i + 1) : pickLetter(skill.label),
+      usedBy: projectsFor(skill),
+    })),
+  }));
+})();
+
+const ALL_KEYS = ROWS.flatMap((r) => r.keys);
+const BY_SHORTCUT = new Map(ALL_KEYS.map((k) => [k.shortcut, k]));
+const DEMO = ["Next.js", "Node.js", "PostgreSQL", "React.js"];
+const MOD_LABEL: Record<string, string> = { Frontend: "tab", Backend: "caps", Tools: "shift" };
 
 export default function Skills() {
-  const arenaRef = useRef<HTMLDivElement>(null);
-  const pillRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [resetKey, setResetKey] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useRef(false);
+  const demoTimers = useRef<number[]>([]);
+  const [down, setDown] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Key | null>(null);
 
+  const press = useCallback((key: Key) => {
+    setSelected(key);
+    setDown((s) => new Set(s).add(key.id));
+    window.setTimeout(() => {
+      setDown((s) => {
+        const next = new Set(s);
+        next.delete(key.id);
+        return next;
+      });
+    }, 170);
+  }, []);
+
+  const stopDemo = useCallback(() => {
+    demoTimers.current.forEach((t) => window.clearTimeout(t));
+    demoTimers.current = [];
+  }, []);
+
+  // track visibility; play the demo once on first view
   useEffect(() => {
-    const arena = arenaRef.current;
-    if (!arena) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    let played = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return; // static pills are fine
-
-    const W = arena.clientWidth;
-    const H = arena.clientHeight;
-
-    const engine = Matter.Engine.create({ gravity: { x: 0, y: 1.1 } });
-    const world = engine.world;
-
-    // walls: floor + sides (ceiling far above so throws can fly)
-    const wallOpts = { isStatic: true, friction: 0.3 };
-    Matter.Composite.add(world, [
-      Matter.Bodies.rectangle(W / 2, H + 30, W * 2, 60, wallOpts),
-      Matter.Bodies.rectangle(-30, H / 2 - 400, 60, H + 900, wallOpts),
-      Matter.Bodies.rectangle(W + 30, H / 2 - 400, 60, H + 900, wallOpts),
-      Matter.Bodies.rectangle(W / 2, -520, W * 2, 60, wallOpts),
-    ]);
-
-    // one body per pill, sized to its DOM element
-    const bodies: Matter.Body[] = [];
-    pillRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const bw = el.offsetWidth;
-      const bh = el.offsetHeight;
-      const body = Matter.Bodies.rectangle(
-        40 + Math.random() * (W - 80),
-        -80 - i * 46 - Math.random() * 120,
-        bw,
-        bh,
-        {
-          chamfer: { radius: bh / 2 },
-          restitution: 0.45,
-          friction: 0.25,
-          frictionAir: 0.012,
-          angle: (Math.random() - 0.5) * 0.6,
-        },
-      );
-      bodies.push(body);
-    });
-    Matter.Composite.add(world, bodies);
-
-    // sync DOM to physics
-    let raf = 0;
-    function sync() {
-      for (let i = 0; i < bodies.length; i++) {
-        const el = pillRefs.current[i];
-        if (!el) continue;
-        const b = bodies[i];
-        el.style.transform = `translate(${b.position.x - el.offsetWidth / 2}px, ${
-          b.position.y - el.offsetHeight / 2
-        }px) rotate(${b.angle}rad)`;
-      }
-      raf = requestAnimationFrame(sync);
-    }
-    raf = requestAnimationFrame(sync);
-
-    // start the world only when visible
-    const runner = Matter.Runner.create();
-    let started = false;
     const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && !started) {
-          started = true;
-          Matter.Runner.run(runner, engine);
+      ([entry]) => {
+        inView.current = entry.isIntersecting;
+        if (entry.isIntersecting && !played && !reduced) {
+          played = true;
+          DEMO.forEach((label, i) => {
+            const key = ALL_KEYS.find((k) => k.label === label);
+            if (key) demoTimers.current.push(window.setTimeout(() => press(key), 500 + i * 420));
+          });
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.35 },
     );
-    io.observe(arena);
-
-    // drag interaction
-    const mouse = Matter.Mouse.create(arena);
-    const mouseConstraint = Matter.MouseConstraint.create(engine, {
-      mouse,
-      constraint: { stiffness: 0.15, render: { visible: false } },
-    });
-    Matter.Composite.add(world, mouseConstraint);
-    // let the page keep scrolling over the arena
-    const m = mouse as unknown as { mousewheel?: EventListener; element: HTMLElement };
-    if (m.mousewheel) m.element.removeEventListener("wheel", m.mousewheel);
-
+    io.observe(el);
     return () => {
       io.disconnect();
-      cancelAnimationFrame(raf);
-      Matter.Runner.stop(runner);
-      Matter.Engine.clear(engine);
+      stopDemo();
     };
-  }, [resetKey]);
+  }, [press, stopDemo]);
+
+  // the visitor's real keyboard presses the matching keycap
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!inView.current || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      const key = BY_SHORTCUT.get(e.key.toUpperCase());
+      if (!key) return;
+      stopDemo();
+      press(key);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [press, stopDemo]);
+
+  const SelectedIcon = selected?.icon;
 
   return (
-    <section id="skills" className="py-28">
+    <section id="skills" ref={sectionRef} className="py-28">
       <div className="max-w-6xl mx-auto px-6">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
-            <h2 className="display text-4xl sm:text-6xl text-cream">
-              Skills, <span className="outline-text">dropped</span>
-            </h2>
-            <button
-              onClick={() => setResetKey((k) => k + 1)}
-              className="text-sm text-mist hover:text-amber border border-cream/15 hover:border-amber rounded-full px-4 py-1.5 transition-colors"
-            >
-              ↺ make it rain again
-            </button>
-          </div>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <p className="text-mist text-sm mb-8">
-            Every skill here survived production. Go ahead — grab one and throw
-            it. They&apos;re used to being under pressure.
+          <h2 className="display text-4xl sm:text-6xl text-cream mb-4">
+            Skills, <span className="outline-text">typed</span>
+          </h2>
+          <p className="text-mist mb-12 max-w-xl">
+            Every key is a skill I&apos;ve shipped with. Click one, or type on
+            your own keyboard: try <kbd className="font-code text-amber">R</kbd>,{" "}
+            <kbd className="font-code text-amber">N</kbd> or{" "}
+            <kbd className="font-code text-amber">P</kbd>.
           </p>
         </Reveal>
 
-        <Reveal delay={0.15}>
-          <div
-            key={resetKey}
-            ref={arenaRef}
-            className="relative h-[480px] rounded-3xl border border-cream/10 bg-ink-soft/40 overflow-hidden touch-none"
-          >
-            {PILLS.map((p, i) => (
-              <div
-                key={p.label + i}
-                ref={(el) => { pillRefs.current[i] = el; }}
-                className={`absolute top-0 left-0 flex items-center gap-2 select-none cursor-grab active:cursor-grabbing rounded-full px-4 py-2.5 text-sm font-semibold tracking-tight whitespace-nowrap will-change-transform hover:brightness-110 ${p.color}`}
-                style={{ transform: "translate(-300px, -300px)" }}
-              >
-                {p.icon && <p.icon className="text-base shrink-0" aria-hidden />}
-                {p.label}
-              </div>
-            ))}
-            <span className="absolute bottom-4 right-5 text-xs text-mist/40 pointer-events-none">
-              yes, this is a physics engine. no, she couldn&apos;t resist.
-            </span>
+        <div className="keyboard-stage">
+          <div className="keyboard">
+            <div className="flex items-center justify-between mb-4 px-1">
+              <span className="font-code text-[10px] uppercase tracking-[0.25em] text-denim">
+                SG-87 · stack edition
+              </span>
+              <span className="flex items-center gap-2 font-code text-[10px] uppercase text-mist">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber shadow-[0_0_8px_var(--color-amber)]" />
+                caps: always
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {ROWS.map((row) => (
+                <div
+                  key={row.title}
+                  className="grid grid-cols-4 sm:grid-cols-5 gap-2 md:flex md:gap-2"
+                >
+                  <div className="keycap-mod col-span-4 sm:col-span-5" aria-hidden>
+                    <span className="font-code text-[10px] opacity-60">{MOD_LABEL[row.title]}</span>
+                    <span className="text-xs font-semibold">{row.title}</span>
+                  </div>
+                  {row.keys.map((key) => {
+                    const Icon = key.icon;
+                    const isDown = down.has(key.id);
+                    const isSel = selected?.id === key.id;
+                    return (
+                      <button
+                        key={key.id}
+                        type="button"
+                        aria-pressed={isSel}
+                        aria-keyshortcuts={key.shortcut}
+                        onClick={() => {
+                          stopDemo();
+                          press(key);
+                        }}
+                        className={`keycap md:flex-1 md:min-w-0 ${isDown ? "is-down" : ""} ${isSel ? "is-selected" : ""}`}
+                      >
+                        <span className="keycap-legend font-code">{key.shortcut}</span>
+                        {Icon && <Icon className="text-xl shrink-0" aria-hidden />}
+                        <span className="text-[11px] leading-tight text-center">{key.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
-        </Reveal>
+        </div>
+
+        {/* what the pressed key "prints" */}
+        <div
+          aria-live="polite"
+          className="mt-10 min-h-[7.5rem] rounded-2xl border border-denim/25 bg-ink-soft/80 p-5 sm:p-6 flex gap-5 items-start"
+        >
+          {selected ? (
+            <>
+              {SelectedIcon && <SelectedIcon className="text-4xl text-amber shrink-0 mt-1" aria-hidden />}
+              <div className="min-w-0">
+                <p className="font-code text-xs text-denim">
+                  $ where-used <span className="text-cream">&quot;{selected.label}&quot;</span>
+                </p>
+                <h3 className="display text-2xl text-cream mt-1">{selected.label}</h3>
+                {selected.usedBy.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2 mt-3">
+                    {selected.usedBy.map((title) => (
+                      <li key={title}>
+                        <a
+                          href="#work"
+                          className="inline-block text-sm border border-amber/40 text-amber hover:bg-amber hover:text-ink rounded-full px-3 py-1 transition-colors"
+                        >
+                          {title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-mist text-sm mt-2">
+                    {selected.note ?? "In the toolbox. Not in a listed project yet."}
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="font-code text-sm text-mist self-center">
+              <span className="text-amber">$</span> press a key to see where I used it
+              <span className="caret" aria-hidden />
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );
