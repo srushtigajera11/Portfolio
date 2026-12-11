@@ -65,7 +65,7 @@ export const skillGroups: SkillGroupIconed[] = [
       { label: 'Render', icon: SiRender, usedIn: ['Receiptry'] },
       { label: 'Cloudinary', icon: SiCloudinary },
       { label: 'Vercel', icon: SiVercel, usedIn: ['Receiptry'] },
-      { label: 'LeetCode', icon: SiLeetcode, note: '80+ problems, voluntarily.' },
+      { label: 'LeetCode', icon: SiLeetcode, note: '80+ data structures and algorithms problems solved.' },
     ],
   },
 ]

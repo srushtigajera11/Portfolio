@@ -12,15 +12,14 @@ export default function AboutPage() {
       <h1 className="display text-4xl text-cream mb-6">About Me</h1>
       <div className="space-y-4 text-mist leading-relaxed">
         <p>
-          Working MERN stack developer. I turn ideas
-          into functional, user-friendly products — and occasionally into
-          lessons about why you should always read the error message twice.
+          Full-stack developer. I started with the MERN stack and have been
+          going deeper into the backend: PostgreSQL, background job queues,
+          file storage and workflows that stay correct under retries.
         </p>
         <p>
-          I specialize in the MERN stack with hands-on experience shipping
-          real-world projects like a payment-integrated Learning Management
-          System. Clean, scalable code and intuitive interfaces are the goal;
-          the mystery side project is the hobby.
+          My projects include Receiptry, an invoice review app with
+          open-source OCR and a full audit trail, and Learnify, a learning
+          management system with Razorpay payments and role-based access.
         </p>
         <p>{site.seeking}</p>
       </div>

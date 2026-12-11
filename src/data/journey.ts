@@ -11,33 +11,23 @@ export interface JourneyStop {
   side?: boolean
 }
 
+// Keep in step with public/resume.pdf (source: F:/portfolio/resume/resume.html).
 export const journey: JourneyStop[] = [
   {
-    period: 'Currently',
-    title: 'Building something new',
-    place: 'Classified. Even from her.',
-    hash: '7c3e9d1',
-    branch: 'feature/mystery-project',
-    side: true,
-    points: [
-      'A side project that hasn\'t decided what it wants to be yet — updates when it confesses',
-    ],
-  },
-  {
-    period: 'Currently',
-    title: 'MERN Stack Developer',
-    place: 'Working full-stack, professionally',
+    period: 'Jun 2026 – Present',
+    title: 'Full-Stack Developer',
+    place: '1socio, Surat',
     hash: 'a1f9c02',
     branch: 'HEAD → main',
     points: [
-      'Building production MERN applications — where "it works on my machine" is no longer a valid defense',
-      'Shipping features across the stack: React frontends, Node/Express APIs, MongoDB schemas',
+      'Building and maintaining full-stack web applications with Next.js, React, TypeScript, Node.js, Express and MongoDB',
+      'Working across frontend development, backend API design, database management and authentication',
     ],
   },
   {
-    period: '3 months',
+    period: 'Jan 2026 – Mar 2026',
     title: 'Node.js Developer Intern',
-    place: 'Backend engineering',
+    place: 'Webito Infotech, Ahmedabad',
     hash: '4b8e2f7',
     points: [
       'Built REST APIs with Node.js and Express; designed MongoDB schemas and CRUD operations',
@@ -47,11 +37,18 @@ export const journey: JourneyStop[] = [
   {
     period: '1.5 months',
     title: 'React Developer Intern',
-    place: 'Frontend engineering',
+    place: 'Internship · frontend',
     hash: '9d05c3a',
     points: [
       'Built reusable UI components with React, hooks, and REST API integration',
       'Enhanced UI with Material UI and CSS',
     ],
+  },
+  {
+    period: '2023 – 2026',
+    title: 'BCA (Hons)',
+    place: 'Gujarat University, Ahmedabad',
+    hash: '2e6a0b4',
+    points: ['CGPA 8.4'],
   },
 ]

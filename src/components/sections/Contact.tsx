@@ -22,9 +22,9 @@ export default function Contact() {
         </Reveal>
         <Reveal delay={0.1}>
           <h2 className="display text-5xl sm:text-6xl lg:text-7xl text-cream">
-            Got a bug, a role,
+            Got a role, a project,
             <br />
-            or a mystery project?
+            or a question?
             <br />
             <span className="text-amber">Send it over.</span>
           </h2>

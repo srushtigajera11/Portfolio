@@ -10,8 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * The journey as a git log: each stop is a commit on main, newest first.
- * The mystery project sits on a side branch that forks off the latest
- * main commit and hasn't merged yet. The main line draws itself on scroll.
+ * A stop marked `side` is drawn on a branch that forks off the latest main
+ * commit and hasn't merged yet. The main line draws itself on scroll.
  */
 
 // lane centres in px: main on the left, the side branch one lane right

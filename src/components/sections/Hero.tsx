@@ -4,7 +4,6 @@ import Reveal from "@/components/ui/Reveal";
 import HeroActions from "@/components/ui/HeroActions";
 import { MascotBubble, MascotMood } from "@/components/ui/MascotBubble";
 import Greeting from "@/components/ui/Greeting";
-import RoleCycler from "@/components/ui/RoleCycler";
 import ScrambleName from "@/components/ui/ScrambleName";
 
 export default function Hero() {
@@ -41,15 +40,9 @@ export default function Hero() {
           </Reveal>
 
           <Reveal delay={0.2}>
-            <p className="mt-5 text-lg sm:text-xl text-cream/90">
-              <span className="text-mist">certified*</span>{" "}
-              <RoleCycler roles={site.roles} />
-            </p>
+            <p className="mt-5 text-lg sm:text-xl text-cream/90">{site.role}</p>
             <p className="mt-4 text-mist max-w-md leading-relaxed">
               {site.tagline}
-            </p>
-            <p className="mt-2 text-xs text-mist/80">
-              *certification pending. skills very much not.
             </p>
           </Reveal>
 

@@ -82,7 +82,7 @@ export default function Showcase() {
         </Reveal>
         <Reveal delay={0.1}>
           <p className="text-mist text-sm mt-3 mb-8">
-            Six projects, dealt one at a time. Scroll to see the hand I&apos;m playing.
+            Three projects, dealt one at a time. Scroll to see the hand I&apos;m playing.
           </p>
         </Reveal>
       </div>

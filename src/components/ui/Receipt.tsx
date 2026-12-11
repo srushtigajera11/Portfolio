@@ -86,7 +86,7 @@ export default function Receipt() {
           <hr className="receipt-rule" />
 
           <p className="text-center text-[11px] opacity-70">
-            NO REFUNDS. BUGS FIXED FOR FREE.
+            THANK YOU FOR VISITING
           </p>
           <div className="receipt-barcode mt-3" aria-hidden />
         </div>
